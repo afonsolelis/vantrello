@@ -1,6 +1,6 @@
 # Vantrello
 
-Sistema de backup e migração de dados que extrai dados de PostgreSQL, converte para DuckDB e faz upload para Supabase Storage.
+Snapshots diários do Trello em DuckDB (armazenados no Supabase) e um dashboard para análise de boards/cards/movimentos.
 
 ## 🚀 Funcionalidades
 
@@ -13,9 +13,9 @@ Sistema de backup e migração de dados que extrai dados de PostgreSQL, converte
 
 ## 📋 Pré-requisitos
 
-- Python 3.7+
-- Acesso a banco PostgreSQL
+- Python 3.9+
 - Conta Supabase com Storage configurado
+- Credenciais de API do Trello (`TRELLO_KEY` e `TRELLO_TOKEN`)
 
 ## 🛠️ Instalação
 
@@ -27,24 +27,22 @@ cd vantrello
 
 2. Instale as dependências:
 ```bash
-pip install -r reqirements.txt
+pip install -r requirements.txt
 ```
 
 3. Configure as variáveis de ambiente (crie um arquivo `.env`):
 ```env
-# PostgreSQL
-PG_URI=postgresql://user:password@host:port/database
-PG_SCHEMA=public
-
 # Supabase
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_KEY=your-anon-key
 SUPABASE_BUCKET=vantrello
 SUPABASE_PREFIX=snapshots/
 
-# Diretórios (opcional)
-OUT_JSON=out_json
 SNAPSHOTS_DIR=snapshots
+
+# Trello API
+TRELLO_KEY=your-trello-key
+TRELLO_TOKEN=your-trello-token
 
 # Configurações de Logging
 LOG_LEVEL=INFO
@@ -60,13 +58,10 @@ python -m src.main
 ```
 
 O sistema irá:
-1. Conectar ao PostgreSQL e extrair todas as tabelas do schema especificado
-2. Gerar arquivos JSON com os dados
-3. Criar um banco DuckDB com timestamp único
-4. Fazer upload do snapshot para o Supabase Storage
-5. Gerar logs detalhados de todo o processo
-6. Fazer upload dos logs para a pasta "logs/" no Supabase Storage
-7. Exibir os caminhos local e remoto do arquivo
+1. Coletar dados dos boards do Trello (usuário do token)
+2. Criar um banco DuckDB com timestamp único (microssegundos)
+3. Fazer upload do snapshot para o Supabase Storage
+4. Gerar logs detalhados de todo o processo (com upload opcional)
 
 ## 📁 Estrutura do Projeto
 
@@ -75,19 +70,19 @@ vantrello/
 ├── src/
 │   ├── main.py          # Ponto de entrada principal
 │   ├── orchestrator.py  # Coordena o fluxo de execução
-│   ├── pg_dumper.py     # Extração de dados PostgreSQL
-│   ├── duck_builder.py  # Construção do banco DuckDB
+│   ├── trello_builder.py# Constrói DuckDB direto da API do Trello
 │   ├── uploader.py      # Upload para Supabase
 │   ├── logger.py        # Sistema de logging com upload
 │   └── config.py        # Configurações e variáveis de ambiente
-├── reqirements.txt      # Dependências Python
+├── requirements.txt     # Dependências Python
 └── README.md           # Este arquivo
 ```
 
 ## 🔧 Componentes
 
-### (Deprecado) PgDumper/DuckBuilder
-- Caminho antigo Postgres→JSON→DuckDB foi removido. O pipeline atual usa apenas Trello→DuckDB.
+### TrelloDuckBuilder (snapshot direto da API)
+- Conecta na API do Trello (`TRELLO_KEY`/`TRELLO_TOKEN`)
+- Gera `.duckdb` direto (sem JSON intermediário) e envia ao Supabase
 
 ### Uploader
 - Faz upload do arquivo DuckDB para Supabase Storage
@@ -100,25 +95,19 @@ vantrello/
 
 ### Logger
 
-### TrelloDuckBuilder (novo)
-- Conecta na API do Trello usando `TRELLO_KEY` e `TRELLO_TOKEN` (do .env)
-- Cria o DuckDB diretamente (sem arquivos JSON intermediários)
-- Coleta todos os boards do usuário do token e fotografa o estado atual:
-  - `trello_boards`: id, name, closed, dateLastActivity, url, shortLink
-  - `trello_lists`: id, boardId, name, pos, closed
-  - `trello_cards`: id, boardId, listId, name, desc, closed, due, start, dateLastActivity, url, shortLink
-  - `trello_members`: id, username, fullName
-  - `trello_card_members`: cardId, memberId
-  - `trello_actions`: id, boardId, cardId, type, date, data_json (movimentações e criação)
-- Adiciona metadados em `snapshot_meta` (created_at_unix_us, source)
-- Salva o arquivo com nome em microssegundos e envia para o Supabase via `Uploader`
+### Logger
+- Sistema de logging com upload opcional para `logs/` no Supabase.
 
-Para habilitar o caminho Trello: defina `USE_TRELLO=true` (padrão) e as variáveis `TRELLO_KEY` e `TRELLO_TOKEN` no `.env`.
-- Sistema de logging completo com diferentes níveis (DEBUG, INFO, WARNING, ERROR, CRITICAL)
-- Gera logs detalhados de cada etapa do processo
-- Upload automático dos logs para Supabase Storage na pasta "logs/"
-- Limpeza automática de arquivos de log locais
-- Rastreamento de sessões com IDs únicos
+### Schema do snapshot (tabelas geradas)
+- `trello_boards(id, name, closed, dateLastActivity, url, shortLink)`
+- `trello_lists(id, boardId, name, pos, closed)`
+- `trello_cards(id, boardId, listId, name, description, closed, due, start, dateLastActivity, url, shortLink)`
+- `trello_members(id, username, fullName)`
+- `trello_card_members(cardId, memberId)`
+- `trello_actions(id, boardId, cardId, actionType, memberCreatorId, date, data_json)`
+- `snapshot_meta(key, value)`
+
+Observação: `memberCreatorId` indica quem executou cada ação (criou/moveu/revisou/finalizou). Essa coluna é usada no dashboard para mostrar os nomes dos autores.
 
 ## 🔒 Segurança
 
@@ -130,21 +119,14 @@ O sistema é **100% seguro** para execução em produção:
 - ✅ Não pode truncar ou alterar tabelas
 - ✅ Apenas extração de dados existentes
 
-## 📊 Formato dos Dados
+## 📊 Dashboard
 
-### Arquivos JSON
-- Cada tabela gera um arquivo `schema.table.json`
-- Dados em formato JSON com encoding UTF-8
-- Tratamento automático de tipos especiais
-
-### Manifesto
-- Arquivo `_manifest.json` com metadados
-- Contém informações sobre tabelas, colunas e contagem de registros
-
-### DuckDB
-- Banco com timestamp único no nome
-- Tabela `snapshot_meta` com metadados de criação
-- Estrutura de schemas preservada do PostgreSQL
+- Lê snapshots `.duckdb` do Supabase (`SUPABASE_BUCKET`/`SUPABASE_PREFIX`).
+- “Gerar novo snapshot agora”: cria e envia um snapshot do Trello sem sair do dashboard.
+- Seleção de board: direta pelo nome (não exige tokens Txx/Gxx).
+- KPIs: cards totais, em Done/Review (no momento), abertos.
+- Métricas de tempo (em dias úteis): Lead, Cycle, Review.
+- Tabela detalhada com autores (quem criou/moveu/revisou/finalizou).
 
 ## 🚨 Tratamento de Erros
 
