@@ -1,0 +1,6 @@
+pandas
+duckdb
+supabase
+python-dotenv
+py-trello
+requests

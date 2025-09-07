@@ -1,0 +1,220 @@
+# ==== ARQUIVOS DE DADOS ====
+# Snapshots DuckDB (gerados pelo pipeline)
+*.duckdb
+snapshots/
+snapshots/*
+
+# Arquivos JSON temporários (gerados pelo pipeline)
+out_json/
+out_json/*
+*.json
+!reqirements.txt
+
+# ==== ARQUIVOS DE CONFIGURAÇÃO SENSÍVEIS ====
+# Variáveis de ambiente
+.env
+.env.local
+.env.production
+.env.staging
+
+# Configurações específicas do ambiente
+config.local.py
+secrets.py
+
+# ==== ARQUIVOS PYTHON ====
+# Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribuição / empacotamento
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+
+# ==== AMBIENTES VIRTUAIS ====
+# Virtual environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+
+# ==== IDEs E EDITORES ====
+# VSCode
+.vscode/
+*.code-workspace
+
+# PyCharm
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+.\#*
+
+# ==== SISTEMA OPERACIONAL ====
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.tmp
+*.temp
+Desktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# ==== LOGS E TEMPORÁRIOS ====
+# Logs do sistema
+*.log
+logs/
+log/
+
+# Arquivos temporários
+tmp/
+temp/
+.tmp/
+.temp/
+
+# Arquivos de cache
+.cache/
+*.cache
+
+# ==== STREAMLIT ====
+# Streamlit cache
+.streamlit/
+
+# ==== DOCKER ====
+# Docker
+Dockerfile.local
+docker-compose.override.yml
+.dockerignore
+
+# ==== DEPLOYMENT ====
+# Arquivos de deploy específicos
+deploy/
+deployment/
+*.deploy
+
+# ==== BACKUP E ARQUIVOS ANTIGOS ====
+# Backups
+*.bak
+*.backup
+*.old
+*.orig
+
+# Arquivos de teste locais
+test_local.py
+debug.py
+scratch.py
+
+# ==== DOCUMENTAÇÃO GERADA ====
+# Documentação auto-gerada
+docs/_build/
+site/
+
+# ==== OUTROS ====
+# Arquivos de configuração local
+local_config.py
+dev_config.py
+
+# Arquivos de dados de teste
+test_data/
+sample_data/
+
+# Arquivos de métricas e relatórios gerados
+reports/
+metrics/
+analytics/
+
+# Arquivos de upload
+uploads/
+downloads/
